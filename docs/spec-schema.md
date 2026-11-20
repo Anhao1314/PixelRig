@@ -7,9 +7,11 @@ Spec 是整条流水线的验收基准：**任何一帧画面必须能对照 Spe
 
 判定规则：
 
-- **可被视觉验证**的字段才允许进 schema（逐字段标注见下文）；
-- 纯元数据只保留 `version` 一个例外（契约演进标记，不参与任何视觉断言）；
-- 不可验证的字段一律排除，见文末"明确排除的字段"。
+- **视觉断言字段**必须可被 Review 层"看"出来验证（逐字段标注见下文）；
+- 非视觉的元数据字段只允许白名单三件套：`version`（契约演进标记）、
+  `intent`（给人看的意图描述，明确不参与打勾）、`style_ref`（选填，给
+  Codegen 的风格资产引用锚点）；
+- 其余不可验证的字段一律排除，见文末"明确排除的字段"。
 
 验证标签：
 
@@ -32,19 +34,38 @@ python -m pixelrig.spec validate examples/001-static-frame/spec.json
 ```json
 {
   "version": "0.1",
+  "intent": "一句话说清这条 Spec 想达成什么（给人看，不打勾）",
+  "style_ref": "asset://style/ink-brush",
   "composition": { "canvas": {}, "subject_bbox": {}, "elements": [] },
   "palette": ["#0b1e3f", "#1e3a6e", "#ffffff"],
   "timeline": [{ "t": 0, "event": "static_frame" }],
-  "constraints": [{ "id": "...", "target": "...", "description": "..." }]
+  "constraints": [{ "id": "...", "type": "...", "element_id": "...", "description": "..." }]
 }
 ```
 
 ## 字段逐项说明
 
-### version — ⚙️ 元数据（唯一例外）
+### version — ⚙️ 元数据（白名单）
 
 `"0.1"`（const）。不是视觉断言，而是契约演进标记：schema 结构变化时用它区分
-新旧 Spec，便于工具兼容。除它以外，不允许任何非视觉字段进入 schema。
+新旧 Spec，便于工具兼容。
+
+### intent — ⚙️ 元数据（必填，给人看）
+
+- 必填的自然语言字符串，回答"这条 Spec 想达成什么"。
+- **明确不参与逐项打勾**：Review 的 checklist 只来自 `constraints`，intent
+  措辞的好坏不会让任何一帧 pass 或 fail。它存在的意义是让人（以及后续接手的
+  模型）在读 Spec 时先对齐目的，避免把"意图"偷偷编码进视觉断言里。
+- 与 `style_ref` 的区别：intent 是给人读的自然语言；style_ref 是给 Codegen
+  用的机器可解析引用锚点。两者语义分离，不得合并。
+
+### style_ref — ⚙️ 元数据（选填，给 Codegen 的引用锚点）
+
+- 选填字符串，格式 `asset://...`（schema 限定前缀），如 `asset://style/ink-brush`。
+- 指向 `pixelrig/assets` 中已登记的风格资产；Codegen 以它为引用锚点取风格，
+  而不是从 intent 的自然语言里"猜"风格。
+- 骨架阶段 example 不填（字段可选）；契约先入 schema，里程碑 1 接入资产
+  系统后启用。
 
 ### composition — 画布与元素布局
 
@@ -101,15 +122,30 @@ python -m pixelrig.spec validate examples/001-static-frame/spec.json
 - 多事件、关键帧锚定的视觉验证方式将在里程碑 2/3 的本文档扩展中定义；
   在那之前 schema 不放行 `t > 0`。
 
-### constraints — ✅（准入条件：每条必须可看）
+### constraints — ✅（结构化约束，每条必须可执行）
 
-- 可验证约束数组（1–32 项），是 Review 层的打勾清单。
-- `id`：约束标识（kebab-case）。
-- `target`：作用对象——元素 `id` 或 `canvas`。
-- `description`：自然语言描述，**必须写成"评审员看一帧就能判 true/false"
-  的形式**。
-  - 反例（禁止）："卡片要好看一点" —— 无法判定。
-  - 正例："卡片中心与画布中心偏差 ≤ 画布对应边长的 2%" —— 可判定。
+- 可验证约束数组（1–32 项），是 Review 层的打勾清单。**每条约束必须结构化**：
+  `type` 决定"怎么检"，`element_id` 决定"检谁"，`description` 只做人类可读
+  的补充口径，不得替代机器语义。
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| `id` | string | 约束标识（kebab-case） |
+| `type` | enum | 检测类型（受控枚举）：起步四种 `within_canvas` / `no_overlap` / `text_visible` / `color_in_palette`；example 另含首个扩展 `centered`。新增类型必须先在本文档定义检测语义，再改 schema |
+| `element_id` | string | 作用元素，必须能在 `composition.elements` 中找到对应元素 |
+| `description` | string | 自然语言补充（如允许的偏差百分比），不能替代 `type` 的机器语义 |
+
+- 反例（禁止）：`"卡片要好看一点"` —— 没有检测类型、没有作用对象，无法判定。
+- 正例：`{"type": "centered", "element_id": "card", "description": "中心偏差 ≤ 画布边长 2%"}`。
+- 引用完整性：JSON Schema 无法表达"element_id 必须存在于 elements"这类
+  跨字段引用，由校验方（Review / 后续 CLI 扩展）负责；example 的引用完整性
+  由 `tests/test_spec_schema.py` 锁定。
+
+**为什么 constraints 必须结构化**：自由文本约束既无法路由到具体元素，也无法
+绑定确定的检测器，更无法在 Repair 之后复验——铁律 2 的"逐项打勾"在数据层面
+就落不了地。结构化之后，每条约束等价于一条可执行断言：`type` 选择检测器，
+`element_id` 借助 codegen 的 element manifest 定位回代码段，Review diff 才能
+定向喂给 Repair，并在修复后重跑同一断言。
 
 ## 完整示例
 
@@ -124,7 +160,7 @@ python -m pixelrig.spec validate examples/001-static-frame/spec.json
 | --- | --- |
 | `author` / `created_at` / `model` | 与画面无关的元数据，评审"看"不出来 |
 | `easing` / `motion_curve` | 时间轴未启用；即使未来加入，也必须转写成"关键帧处的画面状态"才可看 |
-| `style_hint`（"高级感"等） | 不可判定；必须转写成具体可看约束（如"文字与背景对比度 ≥ 4.5:1"） |
+| `style_hint`（"高级感"等自由文本风格提示） | 不可判定；风格统一走 `style_ref` 引用资产，或转写成具体可看约束（如"对比度 ≥ 4.5:1"） |
 | `library` / `api_hint` 等实现提示 | Spec 只描述"画面是什么"，不描述"怎么画" |
 | `render_seed` | 属于 Render 层执行参数，不是画面断言 |
 | `fps` | 骨架阶段无时间轴；里程碑 2 随时间轴一起进契约 |

@@ -5,12 +5,22 @@
   "description": "可被视觉评审逐项验证的视觉规格。骨架阶段仅支持单帧（timeline 至多一个 t=0 的事件）。每个字段的可验证性说明见 docs/spec-schema.md。",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "composition", "palette", "timeline", "constraints"],
+  "required": ["version", "intent", "composition", "palette", "timeline", "constraints"],
   "properties": {
     "version": {
       "type": "string",
       "const": "0.1",
-      "description": "Spec 格式版本（契约演进标记，唯一的非视觉字段）。骨架阶段固定为 0.1。"
+      "description": "Spec 格式版本（契约演进标记）。骨架阶段固定为 0.1。"
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 1,
+      "description": "自然语言意图描述：给人看，说明这条 Spec 想达成什么。明确不参与 Review 逐项打勾——打勾清单只来自 constraints。"
+    },
+    "style_ref": {
+      "type": "string",
+      "pattern": "^asset://",
+      "description": "选填。风格资产引用锚点（如 asset://style/ink-brush），供 Codegen 定位已登记的风格资产；不是视觉断言，不参与打勾。"
     },
     "composition": {
       "type": "object",
@@ -81,28 +91,32 @@
     },
     "constraints": {
       "type": "array",
-      "description": "可验证约束清单，Review 层逐项打勾。每条 description 必须可由评审员看一帧判定 true/false。",
+      "description": "结构化可验证约束清单，Review 层逐项打勾。type 决定检测方式，element_id 决定作用元素；description 仅作人类可读补充，不替代机器语义。",
       "minItems": 1,
       "maxItems": 32,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "target", "description"],
+        "required": ["id", "type", "element_id", "description"],
         "properties": {
           "id": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9_-]*$",
             "description": "约束标识（kebab-case）。"
           },
-          "target": {
+          "type": {
+            "enum": ["within_canvas", "no_overlap", "text_visible", "color_in_palette", "centered"],
+            "description": "检测类型（受控枚举）。起步四种：within_canvas / no_overlap / text_visible / color_in_palette；centered 为首个扩展。新增类型必须先在 docs/spec-schema.md 定义检测语义，再改本 schema。"
+          },
+          "element_id": {
             "type": "string",
-            "minLength": 1,
-            "description": "约束作用对象：元素 id 或 canvas。"
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "description": "作用元素 id，必须能在 composition.elements 中找到对应元素。跨字段引用完整性 JSON Schema 无法表达，由校验方（Review/后续 CLI 扩展）检查，example 由测试锁定。"
           },
           "description": {
             "type": "string",
             "minLength": 1,
-            "description": "自然语言描述，必须写成评审员看一帧即可判 true/false 的形式。"
+            "description": "自然语言补充说明，明确判定口径（如允许的偏差百分比）；不得替代 type 的机器语义。"
           }
         }
       }

@@ -63,3 +63,18 @@ def test_multi_event_timeline_fails_in_skeleton_stage() -> None:
     ]
     msgs = violations(spec)
     assert msgs, "骨架阶段时间轴只允许单帧（至多一个 t=0 事件）"
+
+
+def test_example_constraint_element_ids_resolve() -> None:
+    """锁定约束的引用完整性约定：constraint.element_id 必须指向真实元素。
+
+    JSON Schema 无法表达跨字段引用，该语义由校验方负责；example 作为契约
+    锚点，其引用完整性在此锁定，防止后来者改动时悄悄断裂。
+    """
+    spec = load_example()
+    element_ids = {e["id"] for e in spec["composition"]["elements"]}
+    for constraint in spec["constraints"]:
+        assert constraint["element_id"] in element_ids, (
+            f"constraint '{constraint['id']}' 引用了不存在的元素 "
+            f"'{constraint['element_id']}'"
+        )

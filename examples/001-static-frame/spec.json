@@ -1,5 +1,6 @@
 {
   "version": "0.1",
+  "intent": "里程碑 1 验收用单帧封面：深蓝渐变底上呈现居中白色卡片与项目口号，风格克制、专业。",
   "composition": {
     "canvas": { "width": 800, "height": 600 },
     "subject_bbox": { "x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5 },
@@ -48,24 +49,40 @@
   ],
   "constraints": [
     {
-      "id": "bg-is-vertical-gradient",
-      "target": "bg",
-      "description": "背景为自上而下的深蓝垂直渐变：顶部接近 #0b1e3f，底部接近 #1e3a6e，不出现其他色相。"
+      "id": "bg-gradient-colors-in-palette",
+      "type": "color_in_palette",
+      "element_id": "bg",
+      "description": "背景渐变的顶部色 #0b1e3f 与底部色 #1e3a6e 必须出现在 palette 中，背景不出现 palette 之外的色相。"
     },
     {
-      "id": "card-centered",
-      "target": "card",
+      "id": "card-centered-on-canvas",
+      "type": "centered",
+      "element_id": "card",
       "description": "白色圆角卡片（圆角约 16px）的中心与画布中心重合，水平与垂直偏差均不超过画布对应边长的 2%。"
     },
     {
-      "id": "title-fully-visible",
-      "target": "title",
-      "description": "文字 'PixelRig: Code as Video' 以深蓝色完整显示在卡片内：单行、无裁切、无换行，可逐字符读出。"
+      "id": "title-text-fully-visible",
+      "type": "text_visible",
+      "element_id": "title",
+      "description": "文字 'PixelRig: Code as Video' 完整显示在卡片内：单行、无裁切、无换行，可逐字符读出。"
     },
     {
-      "id": "badge-visible-bottom-right",
-      "target": "index_badge",
-      "description": "编号 '001' 出现在画布右下角区域，白色、与深色背景对比清晰、完整未被裁切。"
+      "id": "badge-within-canvas",
+      "type": "within_canvas",
+      "element_id": "index_badge",
+      "description": "编号文字必须完整落在画布内（右下角区域），无出画与裁切。"
+    },
+    {
+      "id": "badge-text-readable",
+      "type": "text_visible",
+      "element_id": "index_badge",
+      "description": "编号 '001' 逐字符可读，白色、与深色背景对比清晰。"
+    },
+    {
+      "id": "badge-color-in-palette",
+      "type": "color_in_palette",
+      "element_id": "index_badge",
+      "description": "编号颜色为 palette 中的 #ffffff。"
     }
   ]
 }
