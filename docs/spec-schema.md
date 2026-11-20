@@ -64,8 +64,9 @@ python -m pixelrig.spec validate examples/001-static-frame/spec.json
 - 选填字符串，格式 `asset://...`（schema 限定前缀），如 `asset://style/ink-brush`。
 - 指向 `pixelrig/assets` 中已登记的风格资产；Codegen 以它为引用锚点取风格，
   而不是从 intent 的自然语言里"猜"风格。
-- 骨架阶段 example 不填（字段可选）；契约先入 schema，里程碑 1 接入资产
-  系统后启用。
+- 骨架阶段 example 不填（字段可选），**即 `style_ref` 尚未被任何 example
+  覆盖，待后续 example 接入资产系统后验证**；契约先入 schema，里程碑 1
+  启用。
 
 ### composition — 画布与元素布局
 
@@ -131,7 +132,7 @@ python -m pixelrig.spec validate examples/001-static-frame/spec.json
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `id` | string | 约束标识（kebab-case） |
-| `type` | enum | 检测类型（受控枚举）：起步四种 `within_canvas` / `no_overlap` / `text_visible` / `color_in_palette`；example 另含首个扩展 `centered`。新增类型必须先在本文档定义检测语义，再改 schema |
+| `type` | enum | 检测类型（受控枚举）：起步四种 `within_canvas` / `no_overlap` / `text_visible` / `color_in_palette`；example 另含首个扩展 `centered`。**注意：`no_overlap` 骨架阶段尚未被任何 example 覆盖，待后续 example（多元素构图）验证后才是已验证类型。** 新增类型必须先在本文档定义检测语义，再改 schema |
 | `element_id` | string | 作用元素，必须能在 `composition.elements` 中找到对应元素 |
 | `description` | string | 自然语言补充（如允许的偏差百分比），不能替代 `type` 的机器语义 |
 

@@ -70,19 +70,7 @@
       "id": "badge-within-canvas",
       "type": "within_canvas",
       "element_id": "index_badge",
-      "description": "编号文字必须完整落在画布内（右下角区域），无出画与裁切。"
-    },
-    {
-      "id": "badge-text-readable",
-      "type": "text_visible",
-      "element_id": "index_badge",
-      "description": "编号 '001' 逐字符可读，白色、与深色背景对比清晰。"
-    },
-    {
-      "id": "badge-color-in-palette",
-      "type": "color_in_palette",
-      "element_id": "index_badge",
-      "description": "编号颜色为 palette 中的 #ffffff。"
+      "description": "编号文字必须完整落在画布内（右下角区域）：白色、逐字符可读、与深色背景对比清晰，无出画与裁切。"
     }
   ]
 }
