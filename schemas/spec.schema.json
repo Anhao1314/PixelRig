@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Anhao1314/PixelRig-Coding-Harness/schemas/spec.schema.json",
+  "title": "PixelRig Visual Spec",
+  "description": "可被视觉评审逐项验证的视觉规格。骨架阶段仅支持单帧（timeline 至多一个 t=0 的事件）。每个字段的可验证性说明见 docs/spec-schema.md。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "composition", "palette", "timeline", "constraints"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "0.1",
+      "description": "Spec 格式版本（契约演进标记，唯一的非视觉字段）。骨架阶段固定为 0.1。"
+    },
+    "composition": {
+      "type": "object",
+      "description": "画布与元素布局。所有位置/尺寸均为归一化坐标 [0,1]，原点在左上角。",
+      "additionalProperties": false,
+      "required": ["canvas", "elements"],
+      "properties": {
+        "canvas": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7680,
+              "description": "画布宽度（像素）。"
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4320,
+              "description": "画布高度（像素）。"
+            }
+          }
+        },
+        "subject_bbox": {
+          "$ref": "#/$defs/bbox",
+          "description": "主体包围盒（归一化坐标）。"
+        },
+        "elements": {
+          "type": "array",
+          "description": "元素列表，按 z 值从低到高绘制。",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/element" }
+        }
+      }
+    },
+    "palette": {
+      "type": "array",
+      "description": "本帧使用的完整颜色集合（hex）。画面主色应近似落在此集合内。",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": { "$ref": "#/$defs/hexColor" }
+    },
+    "timeline": {
+      "type": "array",
+      "description": "事件时间轴。骨架阶段仅支持单帧：为空数组，或只含一个 t=0 的事件（如 static_frame）。里程碑 2 起扩展多事件。",
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["t", "event"],
+        "properties": {
+          "t": {
+            "type": "number",
+            "const": 0,
+            "description": "事件时间（秒）。骨架阶段必须为 0；里程碑 2 起放开为 t >= 0。"
+          },
+          "event": {
+            "type": "string",
+            "minLength": 1,
+            "description": "事件名，如 static_frame。验证语义：t=0 的帧必须与 composition 完全一致。"
+          }
+        }
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "description": "可验证约束清单，Review 层逐项打勾。每条 description 必须可由评审员看一帧判定 true/false。",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]*$",
+            "description": "约束标识（kebab-case）。"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "description": "约束作用对象：元素 id 或 canvas。"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "自然语言描述，必须写成评审员看一帧即可判 true/false 的形式。"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "description": "十六进制颜色，#RRGGBB。"
+    },
+    "bbox": {
+      "type": "object",
+      "description": "归一化包围盒：x/y 为左上角坐标，w/h 为宽高，全部 ∈ [0,1] 且 w/h > 0。",
+      "additionalProperties": false,
+      "required": ["x", "y", "w", "h"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "h": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "bbox"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*$",
+          "description": "元素标识，供 constraints.target 引用。"
+        },
+        "type": {
+          "enum": ["background", "rect", "text"],
+          "description": "元素类型。"
+        },
+        "bbox": { "$ref": "#/$defs/bbox" },
+        "z": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "层级，越大越靠上；遮挡关系可被视觉验证。"
+        },
+        "fill": {
+          "$ref": "#/$defs/hexColor",
+          "description": "填充色（rect 必填；text 必填，表示文字颜色）。"
+        },
+        "fill_top": {
+          "$ref": "#/$defs/hexColor",
+          "description": "仅 background：垂直渐变顶部颜色。"
+        },
+        "fill_bottom": {
+          "$ref": "#/$defs/hexColor",
+          "description": "仅 background：垂直渐变底部颜色。"
+        },
+        "radius_px": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 256,
+          "description": "圆角半径（像素）。"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "文字内容（type=text 时必填，评审逐字符比对）。"
+        },
+        "font_size_px": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 256,
+          "description": "字号（像素）。"
+        },
+        "align": {
+          "enum": ["left", "center", "right"],
+          "description": "文字对齐方式。"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "text" } }, "required": ["type"] },
+          "then": { "required": ["text", "fill", "font_size_px"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "rect" } }, "required": ["type"] },
+          "then": { "required": ["fill"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "background" } }, "required": ["type"] },
+          "then": { "required": ["fill_top", "fill_bottom"] }
+        }
+      ]
+    }
+  }
+}

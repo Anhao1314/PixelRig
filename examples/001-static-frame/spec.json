@@ -1,0 +1,71 @@
+{
+  "version": "0.1",
+  "composition": {
+    "canvas": { "width": 800, "height": 600 },
+    "subject_bbox": { "x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5 },
+    "elements": [
+      {
+        "id": "bg",
+        "type": "background",
+        "bbox": { "x": 0, "y": 0, "w": 1, "h": 1 },
+        "fill_top": "#0b1e3f",
+        "fill_bottom": "#1e3a6e",
+        "z": 0
+      },
+      {
+        "id": "card",
+        "type": "rect",
+        "bbox": { "x": 0.25, "y": 0.25, "w": 0.5, "h": 0.5 },
+        "fill": "#ffffff",
+        "radius_px": 16,
+        "z": 1
+      },
+      {
+        "id": "title",
+        "type": "text",
+        "bbox": { "x": 0.28, "y": 0.44, "w": 0.44, "h": 0.12 },
+        "text": "PixelRig: Code as Video",
+        "fill": "#0b1e3f",
+        "font_size_px": 32,
+        "align": "center",
+        "z": 2
+      },
+      {
+        "id": "index_badge",
+        "type": "text",
+        "bbox": { "x": 0.84, "y": 0.9, "w": 0.12, "h": 0.06 },
+        "text": "001",
+        "fill": "#ffffff",
+        "font_size_px": 20,
+        "align": "right",
+        "z": 2
+      }
+    ]
+  },
+  "palette": ["#0b1e3f", "#1e3a6e", "#ffffff"],
+  "timeline": [
+    { "t": 0, "event": "static_frame" }
+  ],
+  "constraints": [
+    {
+      "id": "bg-is-vertical-gradient",
+      "target": "bg",
+      "description": "背景为自上而下的深蓝垂直渐变：顶部接近 #0b1e3f，底部接近 #1e3a6e，不出现其他色相。"
+    },
+    {
+      "id": "card-centered",
+      "target": "card",
+      "description": "白色圆角卡片（圆角约 16px）的中心与画布中心重合，水平与垂直偏差均不超过画布对应边长的 2%。"
+    },
+    {
+      "id": "title-fully-visible",
+      "target": "title",
+      "description": "文字 'PixelRig: Code as Video' 以深蓝色完整显示在卡片内：单行、无裁切、无换行，可逐字符读出。"
+    },
+    {
+      "id": "badge-visible-bottom-right",
+      "target": "index_badge",
+      "description": "编号 '001' 出现在画布右下角区域，白色、与深色背景对比清晰、完整未被裁切。"
+    }
+  ]
+}

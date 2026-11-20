@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Tooling caches
+.ruff_cache/
+.pytest_cache/
+
+# Render artifacts — 渲染产物绝不入库
+*.mp4
+frames/
+out/
+
+# OS
+.DS_Store
