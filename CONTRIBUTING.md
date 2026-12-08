@@ -1,5 +1,7 @@
 # Contributing to PixelRig
 
+先读 [AGENTS](AGENTS.md)、[当前状态](docs/CURRENT_STATUS.md) 与 [验证计划](docs/EVALUATION.md)。当前仅允许骨架范围内的维护；后续里程碑需要独立任务授权。静态检查不等同于安全隔离，严禁无隔离运行模型生成的程序。
+
 ## 三条铁律（所有 PR 必须遵守，不遵守直接拒绝）
 
 1. **渲染代码必须是 `render(t)` 纯函数**：禁系统时钟、随机数必须播种、无异步竞态。
@@ -49,4 +51,4 @@ pytest
 python -m pixelrig.spec validate examples/001-static-frame/spec.json
 ```
 
-三条全绿再提交。
+三条全绿再提交；记录实际执行结果，不能将 schema 通过描述为视觉验收通过。
